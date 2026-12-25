@@ -107,7 +107,7 @@ Lista-de-compras/
 │   ├── views/          # auth.py, catalogo.py, listas.py, perfil.py
 │   ├── urls.py         # Rotas da API (/api/...)
 │   ├── admin/          # Registro no Django Admin (um por modelo)
-│   ├── management/commands/  # Carga inicial (categorias e unidades)
+│   ├── management/commands/  # Carga inicial (categorias, unidades e produtos)
 │   └── utils/          # Helpers (telefone, campos)
 ├── requirements.txt
 ├── .env.example
@@ -135,9 +135,11 @@ cp .env.example .env            # ajuste SECRET_KEY, ALLOWED_HOSTS e GOOGLE_CLIE
 python manage.py makemigrations
 python manage.py migrate
 
-# 6. Carregue os dados iniciais (17 categorias e as unidades de medida)
+# 6. Carregue os dados iniciais (17 categorias, unidades de medida e o
+#    catálogo com 590 produtos, nenhuma categoria vazia)
 python manage.py criar_categorias
 python manage.py criar_unidades_de_medida
+python manage.py criar_produtos
 
 # 7. Crie um usuário administrador
 python manage.py createsuperuser
@@ -147,6 +149,11 @@ python manage.py runserver
 ```
 
 Admin em `http://127.0.0.1:8000/admin/` e API em `http://127.0.0.1:8000/api/`.
+
+Os três comandos de carga são idempotentes (rodar de novo não duplica).
+`criar_produtos` também funciona sozinho num banco vazio, pois garante
+categorias e unidades antes; com `--limpar`, remove produtos fora do
+catálogo que não estejam em uso em nenhuma lista.
 
 ## Variáveis de ambiente
 
@@ -167,6 +174,6 @@ Admin em `http://127.0.0.1:8000/admin/` e API em `http://127.0.0.1:8000/api/`.
 ## Próximos passos
 
 - [ ] Front-end (React/Next.js) consumindo a API
-- [ ] Cadastro de produtos do catálogo (hoje via admin)
+- [x] Catálogo inicial de produtos via comando `criar_produtos` (590 produtos nas 17 categorias)
 - [ ] Testes automatizados no repositório
 - [ ] Configuração de produção (PostgreSQL, `DEBUG=False`, hosts e CORS restritos)
