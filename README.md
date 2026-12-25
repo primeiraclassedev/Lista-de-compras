@@ -1,21 +1,89 @@
 # Lista de Compras — API
 
-Back-end em **Django + Django REST Framework** de um aplicativo de lista de compras: o usuário monta listas a partir de um catálogo de produtos organizados por categoria, marca os itens conforme compra, duplica listas para reaproveitar e pode compartilhar uma lista por link (token).
+Back-end em **Django + Django REST Framework**, exclusivamente via API, de um aplicativo de lista de compras: o usuário se cadastra (ou entra com o Google), monta listas escolhendo produtos por categoria, define quantidade e unidade de cada item, edita, duplica, apaga e usa a função "comprar" para marcar o que já pegou. A lista também pode ser compartilhada por link.
 
 Projeto da **Primeira Classe — Desenvolvimento de Sistemas**.
-
-> **Estado atual:** base do projeto pronta — models, serializers, admin e comandos de carga inicial. As rotas da API (views/urls) ainda serão criadas; hoje só o `/admin/` está exposto.
 
 ## Tecnologias
 
 - Python 3
 - Django 6.1
 - Django REST Framework 3.18
+- djangorestframework-simplejwt (autenticação JWT com blacklist e rotação de refresh)
+- google-auth (validação do login com Google)
 - django-cors-headers (CORS liberado para o front-end)
 - django-filter
 - Pillow (foto do usuário)
 - python-dotenv (variáveis de ambiente)
 - SQLite em desenvolvimento
+
+## Fluxo da aplicação
+
+1. O usuário se cadastra ou entra com a conta Google e faz login.
+2. Consulta todas as listas de compras que fez.
+3. Cria uma nova lista selecionando uma ou mais categorias e personalizando os produtos de cada categoria, com quantidade e unidade de medida de cada item; depois salva.
+4. Nas minhas listas, pode editar (adicionar produtos, excluir item, alterar quantidades/unidades), apagar, duplicar e usar a função **comprar** (marcar cada item como comprado ou não), salvando as modificações ao final de cada procedimento.
+5. Vê o próprio perfil, atualiza informações e troca a senha.
+
+## Endpoints
+
+Base: `/api/`. Todos exigem `Authorization: Bearer <access>`, exceto cadastro, login, Google, refresh e a lista compartilhada.
+
+### Autenticação e perfil
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| POST | `/api/auth/cadastro/` | Cria a conta e já devolve usuário + access/refresh (201) |
+| POST | `/api/auth/login/` | E-mail + senha; devolve usuário + access/refresh |
+| POST | `/api/auth/logout/` | Revoga o refresh token (blacklist) |
+| POST | `/api/auth/token/refresh/` | Renova o access (refresh com rotação) |
+| POST | `/api/auth/google/` | Recebe `{id_token}` do front; cria a conta se não existir ou entra na existente |
+| GET | `/api/auth/me/` | Meu perfil |
+| PATCH | `/api/auth/me/` | Atualiza nome, telefone, data de nascimento e foto |
+| POST | `/api/auth/trocar-senha/` | Troca a senha; conta Google sem senha pode definir uma |
+
+Access de 60 minutos, refresh de 7 dias com rotação e blacklist.
+
+### Catálogo
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/api/categorias/` | Categorias na ordem de exibição |
+| GET | `/api/categorias/{id}/produtos/` | Produtos ativos da categoria; `?search=texto` filtra pelo nome |
+| GET | `/api/produtos/` | Produtos ativos; filtros `?categoria={id}` e `?search=texto` |
+| GET | `/api/unidades-medida/` | Unidades de medida |
+
+### Listas de compras
+
+Somente as do próprio usuário — lista de outro usuário responde 404.
+
+| Método | Rota | Descrição |
+| --- | --- | --- |
+| GET | `/api/listas/` | Minhas listas em resumo (paginado, 10 por página) |
+| POST | `/api/listas/` | Cria com título + itens de uma vez; devolve a lista completa (201) |
+| GET | `/api/listas/{id}/` | Detalhe com itens aninhados e contadores |
+| PUT | `/api/listas/{id}/` | Edita; se vier `itens`, substitui o conjunto inteiro (salvar modificações) |
+| PATCH | `/api/listas/{id}/` | Edição parcial; mesma regra para `itens` |
+| DELETE | `/api/listas/{id}/` | Apaga a lista (204) |
+| POST | `/api/listas/{id}/duplicar/` | Duplica com itens desmarcados; título opcional (201) |
+| POST | `/api/listas/{id}/itens/{item_id}/comprar/` | Marca/desmarca um item (`{"comprado": true}` ou sem corpo para inverter) |
+| POST | `/api/listas/{id}/comprar/` | Salva a tela de compras em lote: `{"itens": [{"item_id": 1, "comprado": true}]}` |
+| GET | `/api/listas/compartilhada/{token}/` | Leitura pública pelo token de compartilhamento, sem login |
+
+Exemplo de criação de lista:
+
+```json
+POST /api/listas/
+{
+  "titulo": "Feira da semana",
+  "itens": [
+    {"produto_id": 1, "quantidade": "2", "unidade_id": 2, "especificacao": "Desnatado"},
+    {"produto_id": 5, "quantidade": "1.5", "unidade_id": 4}
+  ]
+}
+```
+
+Na edição com `itens`, o conjunto enviado substitui o atual (transação); sem `itens`, os itens são mantidos. Produto inativo não entra em item e a quantidade precisa ser maior que zero.
 
 ## Modelos
 
@@ -36,8 +104,10 @@ Lista-de-compras/
 ├── core/
 │   ├── models/         # Um arquivo por modelo
 │   ├── serializers/    # Serializers da API (um por modelo)
+│   ├── views/          # auth.py, catalogo.py, listas.py, perfil.py
+│   ├── urls.py         # Rotas da API (/api/...)
 │   ├── admin/          # Registro no Django Admin (um por modelo)
-│   ├── commands/       # Comandos de carga inicial (categorias e unidades)
+│   ├── management/commands/  # Carga inicial (categorias e unidades)
 │   └── utils/          # Helpers (telefone, campos)
 ├── requirements.txt
 ├── .env.example
@@ -59,7 +129,7 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 # 4. Configure as variáveis de ambiente
-cp .env.example .env            # ajuste SECRET_KEY e ALLOWED_HOSTS
+cp .env.example .env            # ajuste SECRET_KEY, ALLOWED_HOSTS e GOOGLE_CLIENT_ID
 
 # 5. Crie as tabelas
 python manage.py makemigrations
@@ -76,7 +146,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Admin em `http://127.0.0.1:8000/admin/`.
+Admin em `http://127.0.0.1:8000/admin/` e API em `http://127.0.0.1:8000/api/`.
 
 ## Variáveis de ambiente
 
@@ -85,18 +155,18 @@ Admin em `http://127.0.0.1:8000/admin/`.
 | `SECRET_KEY` | Chave secreta do Django |
 | `DEBUG` | `True` em desenvolvimento |
 | `ALLOWED_HOSTS` | Hosts permitidos, separados por vírgula |
+| `GOOGLE_CLIENT_ID` | ID do cliente OAuth 2.0 (Aplicativo da Web) do Google Cloud Console; o mesmo ID é usado no front. Sem ele, o login com Google responde 503 |
 
 ## Configurações relevantes
 
 - Idioma `pt-br`, fuso `America/Fortaleza`.
-- API somente JSON, paginação por página e permissão padrão `IsAuthenticatedOrReadOnly`.
+- API somente JSON, paginação por página nas listas e autenticação JWT como padrão.
 - CORS aberto (`CORS_ALLOW_ALL_ORIGINS = True`) para integração com o front-end.
 - Arquivos estáticos em `/static/` e mídia em `/media/`.
 
 ## Próximos passos
 
-- [ ] Criar as views/viewsets e rotas da API (`/api/...`)
-- [ ] Autenticação da API (token/JWT) para o app
-- [ ] Endpoint público de lista compartilhada pelo `token_compartilhamento`
-- [ ] Testes automatizados
+- [ ] Front-end (React/Next.js) consumindo a API
+- [ ] Cadastro de produtos do catálogo (hoje via admin)
+- [ ] Testes automatizados no repositório
 - [ ] Configuração de produção (PostgreSQL, `DEBUG=False`, hosts e CORS restritos)
