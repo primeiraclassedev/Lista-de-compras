@@ -15,7 +15,7 @@ export default function CadastroPage() {
   const [confirmacao, setConfirmacao] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const irParaListas = useCallback(() => router.push("/"), [router]);
+  const irParaListas = useCallback(() => router.push("/listas"), [router]);
 
   async function criar(e: React.FormEvent) {
     e.preventDefault();

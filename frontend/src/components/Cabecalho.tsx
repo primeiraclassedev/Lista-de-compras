@@ -28,7 +28,7 @@ export default function Cabecalho() {
       <nav>
         {logado ? (
           <>
-            <Link href="/">Minhas listas</Link>
+            <Link href="/listas">Minhas listas</Link>
             <Link href="/listas/nova">
               <Plus size={16} style={{ verticalAlign: "-3px" }} /> Nova lista
             </Link>

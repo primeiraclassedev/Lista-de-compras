@@ -1,83 +1,232 @@
-"use client";
-
-/** Minhas listas — tela inicial após o login. */
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
-import CardLista from "@/components/CardLista";
 import {
-  apagarLista,
-  duplicarLista,
-  minhasListas,
-  temSessao,
-  type ListaResumo,
-} from "@/lib/api";
+  Apple,
+  Beef,
+  Candy,
+  Check,
+  Croissant,
+  CupSoda,
+  House,
+  Layers,
+  ListChecks,
+  PawPrint,
+  PencilRuler,
+  Pill,
+  PlugZap,
+  Share2,
+  ShoppingCart,
+  ShowerHead,
+  SprayCan,
+  Sprout,
+  Wheat,
+  Wrench,
+} from "lucide-react";
 
-export default function MinhasListasPage() {
-  const router = useRouter();
-  const [listas, setListas] = useState<ListaResumo[] | null>(null);
-  const [erro, setErro] = useState("");
+/**
+ * Landing pública do Lista Feita — a página indexável do produto.
+ * O app (minhas listas) mora em /listas, atrás de login e fora do índice.
+ */
 
-  useEffect(() => {
-    if (!temSessao()) {
-      router.replace("/login");
-      return;
-    }
-    minhasListas()
-      .then(setListas)
-      .catch((e) => setErro(e instanceof Error ? e.message : "Erro ao carregar suas listas."));
-  }, [router]);
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
 
-  async function duplicar(lista: ListaResumo) {
-    try {
-      const nova = await duplicarLista(lista.id);
-      setListas((antes) => (antes ? [nova, ...antes] : antes));
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível duplicar.");
-    }
-  }
+export const metadata: Metadata = {
+  title: "Lista Feita — lista de compras online para montar, compartilhar e riscar",
+  description:
+    "Monte sua lista de compras de supermercado por categoria, compartilhe com a família por link e risque item a item durante as compras. Direto do celular, sem instalar nada.",
+  alternates: { canonical: `${SITE_URL}/` },
+};
 
-  async function apagar(lista: ListaResumo) {
-    if (!window.confirm(`Apagar a lista "${lista.titulo}"? Isso não tem volta.`)) return;
-    try {
-      await apagarLista(lista.id);
-      setListas((antes) => antes?.filter((l) => l.id !== lista.id) ?? antes);
-    } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não foi possível apagar.");
-    }
-  }
+const CATEGORIAS = [
+  { nome: "Supermercado", Icone: ShoppingCart },
+  { nome: "Hortifruti", Icone: Apple },
+  { nome: "Açougue", Icone: Beef },
+  { nome: "Panificadora", Icone: Croissant },
+  { nome: "Bebidas", Icone: CupSoda },
+  { nome: "Faxina", Icone: SprayCan },
+  { nome: "Higiene Pessoal", Icone: ShowerHead },
+  { nome: "Farmácia", Icone: Pill },
+  { nome: "Guloseimas", Icone: Candy },
+  { nome: "Pet Shop", Icone: PawPrint },
+  { nome: "Descartáveis", Icone: Layers },
+  { nome: "Utilidades", Icone: House },
+  { nome: "Especiarias e Granel", Icone: Wheat },
+  { nome: "Papelaria", Icone: PencilRuler },
+  { nome: "Eletrônicos", Icone: PlugZap },
+  { nome: "Ferramentas", Icone: Wrench },
+  { nome: "Jardinagem", Icone: Sprout },
+];
 
+const PERGUNTAS = [
+  {
+    pergunta: "Como começo a usar o Lista Feita?",
+    resposta:
+      "Crie sua conta com e-mail ou com o Google, escolha as categorias da compra e monte a primeira lista em minutos, direto do navegador.",
+  },
+  {
+    pergunta: "Preciso instalar algum aplicativo?",
+    resposta:
+      "Não. O Lista Feita funciona direto no navegador do celular ou do computador. Se quiser, dá para adicionar à tela inicial e usar como aplicativo.",
+  },
+  {
+    pergunta: "Como compartilho minha lista de compras?",
+    resposta:
+      "Cada lista tem um link próprio de compartilhamento. Quem recebe abre a lista e vê os itens e o que já foi comprado, sem precisar criar conta.",
+  },
+  {
+    pergunta: "Posso reaproveitar a lista do mês passado?",
+    resposta:
+      "Pode. Duplique uma lista pronta, ajuste quantidades e itens, e a nova lista nasce com tudo desmarcado, pronta para a próxima ida ao supermercado.",
+  },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#site`,
+      url: `${SITE_URL}/`,
+      name: "Lista Feita",
+      inLanguage: "pt-BR",
+      publisher: { "@id": "https://primeiraclasse.dev.br/#organizacao" },
+    },
+    {
+      "@type": "WebApplication",
+      "@id": `${SITE_URL}/#app`,
+      name: "Lista Feita",
+      url: `${SITE_URL}/`,
+      description:
+        "Lista de compras online: monte por categoria, compartilhe por link e risque item a item durante as compras no supermercado.",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Web",
+      inLanguage: "pt-BR",
+      author: { "@id": "https://primeiraclasse.dev.br/#organizacao" },
+      creator: { "@id": "https://primeiraclasse.dev.br/#organizacao" },
+    },
+    {
+      "@type": "Organization",
+      "@id": "https://primeiraclasse.dev.br/#organizacao",
+      name: "Primeira Classe",
+      url: "https://primeiraclasse.dev.br",
+      description: "Desenvolvimento de sistemas e landing pages em Teresina (PI), atendimento 100% online.",
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: PERGUNTAS.map((p) => ({
+        "@type": "Question",
+        name: p.pergunta,
+        acceptedAnswer: { "@type": "Answer", text: p.resposta },
+      })),
+    },
+  ],
+};
+
+export default function LandingPage() {
   return (
-    <div>
-      <div className="linha-topo">
-        <h1>Minhas listas</h1>
-        <Link href="/listas/nova" className="btn btn-primario">
-          <Plus size={18} /> Nova lista
-        </Link>
-      </div>
+    <div className="landing">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
 
-      {erro && (
-        <p className="aviso-erro" role="alert">
-          {erro}
+      <section className="landing-hero">
+        <p className="landing-selo">Lista de compras online</p>
+        <h1>
+          Monte, compartilhe, <span className="landing-risco">risque</span>.
+        </h1>
+        <p className="landing-sub">
+          A lista de compras de supermercado sem papel e sem esquecimento: escolha os
+          produtos por categoria, defina quantidades, compartilhe com a família por
+          link e vá riscando item a item no mercado.
         </p>
-      )}
-      {listas === null && !erro && <p className="secundario">Carregando suas listas…</p>}
-      {listas?.length === 0 && (
-        <div className="vazio">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/simbolo.svg" alt="" width={72} height={72} />
-          <p>Nenhuma lista ainda. Monte a primeira em minutos.</p>
-          <Link href="/listas/nova" className="btn btn-primario">
-            <Plus size={18} /> Criar minha primeira lista
+        <div className="landing-ctas">
+          <Link href="/cadastro" className="btn btn-primario">
+            Criar minha lista
+          </Link>
+          <Link href="/login" className="btn btn-secundario">
+            Já tenho conta
           </Link>
         </div>
-      )}
-      <div className="grade-listas">
-        {listas?.map((lista) => (
-          <CardLista key={lista.id} lista={lista} onDuplicar={duplicar} onApagar={apagar} />
-        ))}
-      </div>
+        <p className="secundario">Sem instalar nada — funciona no navegador do celular.</p>
+      </section>
+
+      <section aria-labelledby="como-funciona">
+        <h2 id="como-funciona">Como funciona</h2>
+        <ol className="landing-passos">
+          <li className="card">
+            <ListChecks size={28} aria-hidden />
+            <h3>1. Monte por categoria</h3>
+            <p>
+              Escolha as categorias da sua compra e os produtos de cada uma, com
+              quantidade e unidade de medida. O catálogo já vem pronto.
+            </p>
+          </li>
+          <li className="card">
+            <Share2 size={28} aria-hidden />
+            <h3>2. Compartilhe por link</h3>
+            <p>
+              Mande o link da lista para quem vai ao mercado ou para a família
+              conferir. Quem recebe vê tudo sem precisar de conta.
+            </p>
+          </li>
+          <li className="card">
+            <Check size={28} aria-hidden />
+            <h3>3. Risque no mercado</h3>
+            <p>
+              Durante as compras, marque cada item comprado e acompanhe o progresso
+              da lista até o último risco.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section aria-labelledby="categorias">
+        <h2 id="categorias">Do hortifruti à faxina, tudo na mesma lista</h2>
+        <p className="secundario">
+          Catálogo organizado em 17 categorias, do supermercado do mês à compra
+          rápida da semana.
+        </p>
+        <ul className="chips landing-categorias">
+          {CATEGORIAS.map(({ nome, Icone }) => (
+            <li key={nome} className="chip">
+              <Icone size={18} aria-hidden /> {nome}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="perguntas">
+        <h2 id="perguntas">Perguntas frequentes</h2>
+        <div className="landing-faq">
+          {PERGUNTAS.map((p) => (
+            <details key={p.pergunta} className="card">
+              <summary>{p.pergunta}</summary>
+              <p>{p.resposta}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <section className="landing-final card">
+        <h2>Sua próxima lista, feita em minutos</h2>
+        <p>Crie a conta, monte a primeira lista e compartilhe com quem compra com você.</p>
+        <Link href="/cadastro" className="btn btn-primario">
+          Começar agora
+        </Link>
+      </section>
+
+      <footer className="landing-rodape">
+        <p>
+          Lista Feita — monte, compartilhe, risque.
+          <br />
+          Desenvolvido pela{" "}
+          <a href="https://primeiraclasse.dev.br/?utm_source=lista-feita&utm_medium=rodape&utm_campaign=credito">
+            Primeira Classe
+          </a>
+          , desenvolvimento de sistemas em Teresina (PI).
+        </p>
+      </footer>
     </div>
   );
 }

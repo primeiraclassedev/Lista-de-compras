@@ -74,7 +74,7 @@ function DetalheListaConteudo({ params }: { params: Promise<{ id: string }> }) {
   async function apagar() {
     if (!lista || !window.confirm(`Apagar a lista "${lista.titulo}"? Isso não tem volta.`)) return;
     await apagarLista(lista.id);
-    router.push("/");
+    router.push("/listas");
   }
 
   if (erro && !lista) return <p className="aviso-erro" role="alert">{erro}</p>;
