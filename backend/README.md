@@ -1,6 +1,8 @@
-# Lista de Compras — API
+# Lista Feita — API (back-end)
 
-Back-end em **Django + Django REST Framework**, exclusivamente via API, de um aplicativo de lista de compras: o usuário se cadastra (ou entra com o Google), monta listas escolhendo produtos por categoria, define quantidade e unidade de cada item, edita, duplica, apaga e usa a função "comprar" para marcar o que já pegou. A lista também pode ser compartilhada por link.
+> Parte do monorepo **Lista Feita** — visão geral, como rodar o conjunto e identidade visual no [README da raiz](../README.md).
+
+Back-end do **Lista Feita** em **Django + Django REST Framework**, exclusivamente via API: o usuário se cadastra (ou entra com o Google), monta listas escolhendo produtos por categoria, define quantidade e unidade de cada item, edita, duplica, apaga e usa a função "comprar" para marcar o que já pegou. A lista também pode ser compartilhada por link.
 
 Projeto da **Primeira Classe — Desenvolvimento de Sistemas**.
 
@@ -99,7 +101,7 @@ Na edição com `itens`, o conjunto enviado substitui o atual (transação); sem
 ## Estrutura do projeto
 
 ```
-Lista-de-compras/
+backend/
 ├── setup/              # Configurações do Django (settings, urls, wsgi/asgi)
 ├── core/
 │   ├── models/         # Um arquivo por modelo
@@ -120,7 +122,7 @@ Lista-de-compras/
 ```bash
 # 1. Clone o repositório
 git clone https://github.com/primeiraclassedev/Lista-de-compras.git
-cd Lista-de-compras
+cd Lista-de-compras/backend
 
 # 2. Crie e ative o ambiente virtual
 python -m venv venv
@@ -131,9 +133,9 @@ pip install -r requirements.txt
 
 # 4. Configure as variáveis de ambiente
 cp .env.example .env            # ajuste SECRET_KEY, ALLOWED_HOSTS e GOOGLE_CLIENT_ID
+                                # Windows: Copy-Item .env.example .env
 
-# 5. Crie as tabelas
-python manage.py makemigrations
+# 5. Crie as tabelas (a migration inicial já vai no repositório)
 python manage.py migrate
 
 # 6. Carregue os dados iniciais (17 categorias, unidades de medida e o
@@ -163,6 +165,7 @@ dependência nova, rodando em ~1,3 s sobre banco de teste separado
 (a validação do token do Google é mockada, não precisa de internet):
 
 ```bash
+cd backend   # a partir da raiz do repositório
 python manage.py test core                    # suíte inteira
 python manage.py test core.tests.test_auth    # um arquivo
 python manage.py test core -v 2               # nome de cada teste
@@ -194,7 +197,7 @@ automático, telefone, idade, `duplicar()`) e os commands de carga
 
 ## Próximos passos
 
-- [ ] Front-end (React/Next.js) consumindo a API
+- [x] Front-end (React/Next.js) consumindo a API, com identidade Lista Feita — ver [`../frontend/README.md`](../frontend/README.md)
 - [x] Catálogo inicial de produtos via comando `criar_produtos` (590 produtos nas 17 categorias)
 - [x] Testes automatizados no repositório (88 testes em `core/tests/`)
 - [ ] Configuração de produção (PostgreSQL, `DEBUG=False`, hosts e CORS restritos)

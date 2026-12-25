@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lista Feita — front-end
 
-## Getting Started
+App web do **Lista Feita** (*monte, compartilhe, risque*), em Next.js 16
+(App Router) + React 19 + TypeScript, consumindo a API Django de
+[`../backend`](../backend/README.md). Visão geral do projeto no
+[README da raiz](../README.md).
 
-First, run the development server:
+## Como rodar
+
+Pré-requisito: a API rodando (ver `backend/README.md`) e Node 20+.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd frontend
+npm install
+cp .env.example .env.local      # Windows: Copy-Item .env.example .env.local
+npm run dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Outros comandos: `npm run build` (build de produção) e `npm start`
+(serve o build).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variáveis de ambiente (`.env.local`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variável | Descrição |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | URL da API Django, sem barra no final. Desenvolvimento: `http://localhost:8000/api` |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Mesmo ID do cliente OAuth 2.0 configurado no `.env` do back-end. Vazio esconde o botão "Entrar com Google" |
+| `NEXT_PUBLIC_SITE_URL` | URL pública do front, usada nas imagens de compartilhamento (OG) |
 
-## Learn More
+## Telas
 
-To learn more about Next.js, take a look at the following resources:
+| Rota | O que faz |
+| --- | --- |
+| `/login` e `/cadastro` | Entrar (e-mail/senha ou Google) e criar conta |
+| `/` | Minhas listas, com progresso de itens comprados |
+| `/listas/nova` | Montar lista: categorias → produtos → quantidades/unidades → salvar |
+| `/listas/[id]` | Comprar riscando itens, editar, duplicar, apagar e compartilhar |
+| `/perfil` | Dados do usuário e troca de senha |
+| `/compartilhada/[token]` | Lista pública pelo link de compartilhamento, só leitura |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estrutura
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+frontend/
+├── public/             # logo, favicon, ícones PWA, manifest.webmanifest, og.png
+├── identidade/         # arquivos-fonte da identidade visual + IDENTIDADE.md
+└── src/
+    ├── app/            # telas (App Router), layout e globals.css (tokens)
+    ├── components/     # Logo, cabeçalho, card de lista, item, montador, botão Google
+    └── lib/            # api.ts (cliente da API, JWT com refresh automático)
+                        # categorias.ts (ícone Lucide das 17 categorias)
+```
 
-## Deploy on Vercel
+Sem Tailwind e sem biblioteca de UI: CSS próprio com os tokens da
+identidade em `src/app/globals.css` (light/dark), fontes Bricolage
+Grotesque + Inter via `next/font/google` e ícones `lucide-react`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Identidade visual
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Verde Feira `#175C3A`, Amarelo Milho `#F2B33D`, Papel `#FAF6EE` e Tinta
+`#1E2A24`. Guia completo (paleta, tipografia, logo, componentes e
+tokens) em [`identidade/IDENTIDADE.md`](identidade/IDENTIDADE.md).
