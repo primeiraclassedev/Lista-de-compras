@@ -3,6 +3,8 @@
 import urllib.request
 
 from django.conf import settings
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.files.base import ContentFile
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -36,6 +38,20 @@ class CadastroView(APIView):
     def post(self, request):
         serializer = UsuarioRegistroSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        # O serializer só exige 8 caracteres; sem isto, senha fraca
+        # (ex.: "12345678") era aceita no cadastro. Aplica os mesmos
+        # validadores do Django usados na troca de senha.
+        dados = serializer.validated_data
+        try:
+            validate_password(
+                dados["password"],
+                user=Usuario(email=dados.get("email", ""), nome=dados.get("nome")),
+            )
+        except DjangoValidationError as erro:
+            return Response(
+                {"password": list(erro.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         usuario = serializer.save()
         return _resposta_com_tokens(usuario, status.HTTP_201_CREATED)
 

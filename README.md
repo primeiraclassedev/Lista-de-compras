@@ -108,6 +108,7 @@ Lista-de-compras/
 │   ├── urls.py         # Rotas da API (/api/...)
 │   ├── admin/          # Registro no Django Admin (um por modelo)
 │   ├── management/commands/  # Carga inicial (categorias, unidades e produtos)
+│   ├── tests/          # Suíte automatizada (auth, catálogo, listas, perfil, models, commands)
 │   └── utils/          # Helpers (telefone, campos)
 ├── requirements.txt
 ├── .env.example
@@ -155,6 +156,26 @@ Os três comandos de carga são idempotentes (rodar de novo não duplica).
 categorias e unidades antes; com `--limpar`, remove produtos fora do
 catálogo que não estejam em uso em nenhuma lista.
 
+## Testes
+
+Suíte automatizada com o test runner do Django — 88 testes, sem
+dependência nova, rodando em ~1,3 s sobre banco de teste separado
+(a validação do token do Google é mockada, não precisa de internet):
+
+```bash
+python manage.py test core                    # suíte inteira
+python manage.py test core.tests.test_auth    # um arquivo
+python manage.py test core -v 2               # nome de cada teste
+```
+
+Cobertura: autenticação (cadastro, login, logout, refresh com rotação e
+login com Google), catálogo (categorias, produtos, busca e unidades),
+listas (CRUD, duplicar, comprar item/lote, compartilhamento por token e
+isolamento entre usuários), perfil e troca de senha, models (username
+automático, telefone, idade, `duplicar()`) e os commands de carga
+(idempotência, catálogo de 590 produtos sem categoria vazia e
+`--limpar`).
+
 ## Variáveis de ambiente
 
 | Variável | Descrição |
@@ -175,5 +196,5 @@ catálogo que não estejam em uso em nenhuma lista.
 
 - [ ] Front-end (React/Next.js) consumindo a API
 - [x] Catálogo inicial de produtos via comando `criar_produtos` (590 produtos nas 17 categorias)
-- [ ] Testes automatizados no repositório
+- [x] Testes automatizados no repositório (88 testes em `core/tests/`)
 - [ ] Configuração de produção (PostgreSQL, `DEBUG=False`, hosts e CORS restritos)
